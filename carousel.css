@@ -1,0 +1,183 @@
+/* 3D Projects Carousel (scoped) */
+.projects-carousel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 780px;
+  margin-top: 1.25rem; /* create space below heading/paragraph */
+  margin-bottom: 2rem;
+  overflow: hidden;
+  z-index: 0; /* ensure it paints behind preceding content */
+}
+
+/* The rotating deck */
+.projects-carousel .carousel {
+  position: relative;
+  width: 820px;
+  height: 820px;
+  transform: perspective(1000px) rotateX(70deg);
+  transform-style: preserve-3d;
+  display: grid;
+  place-items: center;
+  animation: projects-rotate 15s linear infinite;
+  transition: all 1s;
+  background-image: radial-gradient(circle at 50% 50%, #222 30%, transparent 40%);
+  /* Slightly reduce size on desktop to prevent overlap with the title */
+  scale: .9;
+  z-index: -1; /* keep ring behind heading/paragraph */
+}
+
+.projects-carousel .carousel:hover {
+  animation-play-state: paused;
+}
+
+/* Also pause when JS toggles a paused class (e.g., during flip) */
+.projects-carousel .carousel.paused {
+  animation-play-state: paused;
+}
+
+/* Front card */
+.projects-carousel .card {
+  display: grid;
+  place-items: center;
+  width: 240px;
+  height: 300px;
+  background: #424242; /* requested dark gray */
+  position: absolute;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.40), 0 2px 8px rgba(0,0,0,0.35);
+  border: 1px solid #2f2f2f;
+  border-radius: 10px;
+  -webkit-box-reflect: below 3px linear-gradient(transparent 75%, rgba(255,255,255,.125));
+  overflow: hidden;
+  color: #ffffff; /* strong contrast on dark card */
+  text-align: center;
+  /* Ensure inner flip elements keep their 3D when parent is transformed by the ring */
+  transform-style: preserve-3d;
+}
+
+/* GitHub icon button */
+.projects-carousel .card .gh {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.08);
+  display: inline-block;
+  backdrop-filter: blur(2px);
+  transition: background 0.2s ease, transform 0.2s ease, opacity 0.2s ease;
+}
+.projects-carousel .card .gh::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 18px 18px;
+  /* GitHub logo via inline SVG data URL */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' class='feather feather-github'%3E%3Cpath d='M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22'/%3E%3C/svg%3E");
+  opacity: .9;
+}
+.projects-carousel .card .gh:hover { background: rgba(255,255,255,0.16); transform: scale(1.03); }
+.projects-carousel .card .gh:active { transform: scale(0.98); }
+
+/* Back card (subtle shadow layer behind each front card) */
+.projects-carousel .cardb {
+  display: grid;
+  place-items: center;
+  width: 240px;
+  height: 300px;
+  background-color: #424242; /* match front card color */
+  position: absolute;
+  border-radius: 10px;
+}
+
+.projects-carousel .card .img {
+  width: 180px;
+  height: 140px;
+  border-radius: 4px;
+  margin-bottom: -10px;
+  filter: brightness(.75);
+  background-position: center;
+  background-size: cover;
+}
+
+.projects-carousel .card p {
+  font-size: 18px;
+  margin-bottom: -5px;
+}
+
+.projects-carousel .card span {
+  font-size: 12px;
+  text-align: center;
+  padding: 8px 12px;
+  opacity: .9;
+}
+
+/* Description text */
+.projects-carousel .card .desc {
+  font-size: 12px;
+  line-height: 1.35;
+  padding: 0 12px 6px;
+  text-align: center;
+  opacity: .9;
+  word-wrap: break-word;
+}
+
+/* Positions: 6 items around the ring */
+/* angle step = 60deg */
+/* Foreground cards */
+.projects-carousel .c1 { transform-origin: center center; transform: rotateZ(60deg) rotateX(90deg) translateY(120px) translateZ(340px) rotateZ(180deg); }
+.projects-carousel .c2 { transform-origin: center center; transform: rotateZ(120deg) rotateX(90deg) translateY(120px) translateZ(340px) rotateZ(180deg); }
+.projects-carousel .c3 { transform-origin: center center; transform: rotateZ(180deg) rotateX(90deg) translateY(120px) translateZ(340px) rotateZ(180deg); }
+.projects-carousel .c4 { transform-origin: center center; transform: rotateZ(240deg) rotateX(90deg) translateY(120px) translateZ(340px) rotateZ(180deg); }
+.projects-carousel .c5 { transform-origin: center center; transform: rotateZ(300deg) rotateX(90deg) translateY(120px) translateZ(340px) rotateZ(180deg); }
+.projects-carousel .c6 { transform-origin: center center; transform: rotateZ(360deg) rotateX(90deg) translateY(120px) translateZ(340px) rotateZ(180deg); }
+
+/* Background cards (slightly behind) */
+.projects-carousel .cb1 { transform-origin: center center; transform: rotateZ(60deg) rotateX(90deg) translateY(120px) translateZ(339px); }
+.projects-carousel .cb2 { transform-origin: center center; transform: rotateZ(120deg) rotateX(90deg) translateY(120px) translateZ(339px); }
+.projects-carousel .cb3 { transform-origin: center center; transform: rotateZ(180deg) rotateX(90deg) translateY(120px) translateZ(339px); }
+.projects-carousel .cb4 { transform-origin: center center; transform: rotateZ(240deg) rotateX(90deg) translateY(120px) translateZ(339px); }
+.projects-carousel .cb5 { transform-origin: center center; transform: rotateZ(300deg) rotateX(90deg) translateY(120px) translateZ(339px); }
+.projects-carousel .cb6 { transform-origin: center center; transform: rotateZ(360deg) rotateX(90deg) translateY(120px) translateZ(339px); }
+
+@keyframes projects-rotate {
+  to { transform: perspective(1000px) rotateX(70deg) rotateZ(360deg); }
+}
+
+@media screen and (max-width: 992px) {
+  .projects-carousel { height: 640px; }
+  .projects-carousel .carousel { scale: .75; }
+}
+
+/* Mobile optimizations */
+@media screen and (max-width: 768px) {
+  .projects-carousel {
+    height: 100vh; /* full screen on phones */
+  }
+  .projects-carousel .carousel {
+    /* Stronger downscale and hard centering to avoid left bias */
+    scale: .6;
+    margin-left: auto;
+    margin-right: auto;
+    left: 0;
+    right: 0;
+  }
+  /* Slightly reduce card size on very small screens via transform to keep content readable */
+  .projects-carousel .card,
+  .projects-carousel .cardb {
+    transform-origin: center center;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .projects-carousel { height: 100vh; }
+  .projects-carousel .carousel { scale: .52; }
+}
+
+/* When a card is flipping on touch, rotation is paused via JS by toggling .paused
+   This rule is already in place, but we ensure better touch behavior by also
+   disabling pointer-events on the ring during flip to prevent stray taps */
+.projects-carousel .carousel.paused { pointer-events: none; }

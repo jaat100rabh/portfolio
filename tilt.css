@@ -1,0 +1,25 @@
+/* Scoped 3D tilt for Work Experience card */
+/* Does not alter global body styles */
+
+.tilt-wrap {
+  position: relative;
+  perspective: 1000px;
+  transform-style: preserve-3d;
+}
+
+.tilt-card {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+  will-change: transform;
+}
+
+/* Pop a soft shadow while tilted */
+.tilt-card.is-tilting {
+  box-shadow: 0 12px 40px rgba(0,0,0,0.18);
+}
+
+/* Optional depth on headings and paragraphs inside the card */
+.tilt-card [data-tilt-z="3"] { transform: translateZ(30px); }
+.tilt-card [data-tilt-z="2"] { transform: translateZ(20px); }
+.tilt-card [data-tilt-z="1"] { transform: translateZ(10px); }

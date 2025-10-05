@@ -1,0 +1,90 @@
+/* Scoped 3D plate animation for project cards */
+/* No global body changes; everything is scoped under .projects-carousel .plate-anim */
+
+/* Hide the animation layer: show only the project names on the front */
+.projects-carousel .plate-anim { display: none; }
+
+.projects-carousel .plate-anim * { transform-style: preserve-3d; box-sizing: border-box; }
+
+.projects-carousel .plate-anim .line {
+  position: absolute;
+  width: 50%;
+  height: 35px;
+  left: 0;
+  transform-origin: 100% 50%;
+}
+
+/* Distribute 12 lines around the circle (30deg step) */
+.projects-carousel .plate-anim .line:nth-child(1)  { transform: rotate(30deg); }
+.projects-carousel .plate-anim .line:nth-child(2)  { transform: rotate(60deg); }
+.projects-carousel .plate-anim .line:nth-child(3)  { transform: rotate(90deg); }
+.projects-carousel .plate-anim .line:nth-child(4)  { transform: rotate(120deg); }
+.projects-carousel .plate-anim .line:nth-child(5)  { transform: rotate(150deg); }
+.projects-carousel .plate-anim .line:nth-child(6)  { transform: rotate(180deg); }
+.projects-carousel .plate-anim .line:nth-child(7)  { transform: rotate(210deg); }
+.projects-carousel .plate-anim .line:nth-child(8)  { transform: rotate(240deg); }
+.projects-carousel .plate-anim .line:nth-child(9)  { transform: rotate(270deg); }
+.projects-carousel .plate-anim .line:nth-child(10) { transform: rotate(300deg); }
+.projects-carousel .plate-anim .line:nth-child(11) { transform: rotate(330deg); }
+.projects-carousel .plate-anim .line:nth-child(12) { transform: rotate(360deg); }
+
+/* Cuboid core */
+.projects-carousel .plate-anim .cuboid {
+  --height: 6;   /* vmin */
+  --width: 6;    /* vmin */
+  --depth: 6;    /* vmin */
+  --hue: 250;
+  --sat: 30%;
+  --lum: 55%;
+  height: calc(var(--height) * 1vmin);
+  width: calc(var(--width) * 1vmin);
+  position: absolute;
+  left: 65%;
+}
+
+/* Individual spin with staggered delays to create a kinetic feel */
+.projects-carousel .plate-anim .line:nth-child(1)  .cuboid { animation: plate-spin 6s linear infinite; animation-delay: -0.0s; }
+.projects-carousel .plate-anim .line:nth-child(2)  .cuboid { animation: plate-spin 6s linear infinite; animation-delay: -0.1s; }
+.projects-carousel .plate-anim .line:nth-child(3)  .cuboid { animation: plate-spin 6s linear infinite; animation-delay: -0.2s; }
+.projects-carousel .plate-anim .line:nth-child(4)  .cuboid { animation: plate-spin 6s linear infinite; animation-delay: -0.3s; }
+.projects-carousel .plate-anim .line:nth-child(5)  .cuboid { animation: plate-spin 6s linear infinite; animation-delay: -0.4s; }
+.projects-carousel .plate-anim .line:nth-child(6)  .cuboid { animation: plate-spin 6s linear infinite; animation-delay: -0.5s; }
+.projects-carousel .plate-anim .line:nth-child(7)  .cuboid { animation: plate-spin 6s linear infinite; animation-delay: -0.6s; }
+.projects-carousel .plate-anim .line:nth-child(8)  .cuboid { animation: plate-spin 6s linear infinite; animation-delay: -0.7s; }
+.projects-carousel .plate-anim .line:nth-child(9)  .cuboid { animation: plate-spin 6s linear infinite; animation-delay: -0.8s; }
+.projects-carousel .plate-anim .line:nth-child(10) .cuboid { animation: plate-spin 6s linear infinite; animation-delay: -0.9s; }
+.projects-carousel .plate-anim .line:nth-child(11) .cuboid { animation: plate-spin 6s linear infinite; animation-delay: -1.0s; }
+.projects-carousel .plate-anim .line:nth-child(12) .cuboid { animation: plate-spin 6s linear infinite; animation-delay: -1.1s; }
+
+@keyframes plate-spin { to { transform: rotateY(360deg); } }
+
+.projects-carousel .plate-anim .side {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 100%;
+  width: 100%;
+  border-radius: 2px;
+  background: hsl(var(--hue), var(--sat), var(--lum));
+}
+
+/* front/back */
+.projects-carousel .plate-anim .side:nth-of-type(1) { transform: translate3d(-50%, -50%, calc(var(--depth) * 0.5vmin)); }
+.projects-carousel .plate-anim .side:nth-of-type(2) { transform: translate3d(-50%, -50%, calc(var(--depth) * -0.5vmin)) rotateY(180deg); }
+/* right/left */
+.projects-carousel .plate-anim .side:nth-of-type(3) { width: calc(var(--depth) * 1vmin); transform: translate(-50%, -50%) rotateY(90deg)  translate3d(0, 0, calc(var(--width) * 0.5vmin)); --lum: 70%; }
+.projects-carousel .plate-anim .side:nth-of-type(4) { width: calc(var(--depth) * 1vmin); transform: translate(-50%, -50%) rotateY(-90deg) translate3d(0, 0, calc(var(--width) * 0.5vmin)); --lum: 70%; }
+/* top/bottom */
+.projects-carousel .plate-anim .side:nth-of-type(5) { height: calc(var(--depth) * 1vmin); transform: translate(-50%, -50%) rotateX(90deg)  translate3d(0, 0, calc(var(--height) * 0.5vmin)); --lum: 20%; }
+.projects-carousel .plate-anim .side:nth-of-type(6) { height: calc(var(--depth) * 1vmin); transform: translate(-50%, -50%) rotateX(-90deg) translate3d(0, 0, calc(var(--height) * 0.5vmin)); --lum: 20%; }
+
+/* scanline effect overlay */
+.projects-carousel .plate-anim .side:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-conic-gradient(#0004 0%, #fff0 .0003%, #fff0 .0005%,  #fff0 .00095%),
+    repeating-conic-gradient(#fff2 0%, #fff0 .0005%, #fff0 .0015%, #fff0 .009%);
+  background-size: 100% 101%;
+}

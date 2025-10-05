@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- SEO Meta Tags -->
+    <title>Saurabh Kumar Singh | Software Developer</title>
+    <meta name="description" content="Portfolio of Saurabh Kumar Singh, a passionate Software Developer & Frontend Developer skilled in C, Java, HTML, CSS, SQL, and DBMS.">
+    <meta name="keywords" content="Saurabh Kumar Singh, Saurabh K Singh, Software Developer, Frontend Developer, Web Developer, HTML, CSS, Java, C, SQL, DBMS, Portfolio">
+    <meta name="author" content="Saurabh Kumar Singh">
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" x2="1" y1="0" y2="1"><stop stop-color="%23FFFBEB"/><stop offset="1" stop-color="%2310B981"/></linearGradient></defs><rect width="100" height="100" rx="18" fill="url(%23g)"/><text x="50" y="60" font-size="48" text-anchor="middle" font-family="Poppins, Arial, sans-serif" fill="%231F2937" font-weight="700">SK</text></svg>' />
+    <!-- Social Meta -->
+    <meta property="og:title" content="Saurabh Kumar Singh | Software Developer">
+    <meta property="og:description" content="Portfolio of Saurabh Kumar Singh, Software & Frontend Developer skilled in C, Java, HTML, CSS, SQL, and DBMS.">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#3B82F6">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- 3D Animation CSS -->
+    <link rel="stylesheet" href="3d-animation.css">
+    <!-- Projects 3D Carousel CSS -->
+    <link rel="stylesheet" href="carousel.css">
+    <!-- 3D Plate Animation for Carousel Cards -->
+    <link rel="stylesheet" href="carousel-plates.css">
+    <!-- Flip effect for Carousel Cards -->
+    <link rel="stylesheet" href="carousel-flip.css">
+    <!-- Tilt effect CSS for Work Experience card -->
+    <link rel="stylesheet" href="tilt.css">
+    <!-- Animated Gradient Buttons -->
+    <link rel="stylesheet" href="buttons.css">
+    <!-- Header Dropdown Menu Styles -->
+    <link rel="stylesheet" href="header-menu.css">
+
+    <!-- Tailwind Config must be defined BEFORE the CDN script -->
+    <script>
+        window.tailwind = window.tailwind || {};
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'poppins': ['Poppins', 'sans-serif']
+                    },
+                    colors: {
+                        'primary': '#FFFBEB',
+                        'secondary': '#FFFFFF',
+                        'accent': '#3B82F6',
+                        'light-slate': '#1F2937',
+                        'slate': '#4B5563'
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Three.js background dependencies -->
+    <script async src="https://unpkg.com/es-module-shims@1.6.3/dist/es-module-shims.js"></script>
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.157.0/build/three.module.js"
+      }
+    }
+    </script>
+
+    <!-- Three.js background module -->
+    <script type="module">
+      import * as THREE from 'three';
+
+      // Basic scene setup
+      let scene, camera, renderer, particles;
+      const PARTICLE_COUNT = 400;
+      const MAX_DISTANCE = 100;
+
+      // Masking: offscreen canvas to mark areas to avoid (photos, cards, text blocks)
+      let maskCanvas, maskCtx, maskTexture;
+
+      // Particle shader to discard stars over masked DOM regions
+      const particleVertexShader = /* glsl */`
+        uniform float size;
+        varying vec2 vScreenUV;
+        void main() {
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mvPosition;
+          // perspective size attenuation
+          gl_PointSize = size * (300.0 / -mvPosition.z);
+          // NDC to screen UV
+          vec2 ndc = gl_Position.xy / gl_Position.w;
+          vScreenUV = ndc * 0.5 + 0.5;
+        }
+      `;
+      const particleFragmentShader = /* glsl */`
+        precision mediump float;
+        uniform vec3 color;
+        uniform sampler2D maskTex;
+        varying vec2 vScreenUV;
+        void main() {
+          // circular point sprite
+          vec2 d = gl_PointCoord - vec2(0.5);
+          float r2 = dot(d, d);
+          if (r2 > 0.25) discard;
+          // sample DOM mask (alpha>0.5 means covered by content)
+          float m = texture2D(maskTex, vScreenUV).a;
+          if (m > 0.5) discard;
+          gl_FragColor = vec4(color, 1.0);
+        }
+      `;
+
+      // Mouse tracking
+      let mouseX = 0, mouseY = 0;
+      let windowHalfX = window.innerWidth / 2;
+      let windowHalfY = window.innerHeight / 2;
+
+      function init() {
+        // Scene
+        scene = new THREE.Scene();
+
+        // Camera
+        camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 300;
+
+        // Renderer
+        const canvas = document.getElementById('bg-canvas');
+        if (!canvas) return;
+        renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setClearColor(0x000000, 0); // Transparent background
+
+        // Create mask canvas/texture used to avoid drawing over content
+        maskCanvas = document.createElement('canvas');
+        maskCanvas.width = window.innerWidth;
+        maskCanvas.height = window.innerHeight;
+        maskCtx = maskCanvas.getContext('2d');
+        maskTexture = new THREE.Texture(maskCanvas);
+        maskTexture.needsUpdate = true;
+
+        // Particles
+        const positions = new Float32Array(PARTICLE_COUNT * 3);
+        const velocities = [];
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          positions[i * 3] = (Math.random() * 2 - 1) * 400;
+          positions[i * 3 + 1] = (Math.random() * 2 - 1) * 400;
+          positions[i * 3 + 2] = (Math.random() * 2 - 1) * 400;
+          velocities.push({ x: (Math.random() - 0.5) * 0.2, y: (Math.random() - 0.5) * 0.2, z: (Math.random() - 0.5) * 0.2 });
+        }
+        const particleGeometry = new THREE.BufferGeometry();
+        particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        particleGeometry.setAttribute('velocity', new THREE.Float32BufferAttribute(velocities.flatMap(v => [v.x, v.y, v.z]), 3));
+        // Use shader material that consults the DOM mask
+        const particleMaterial = new THREE.ShaderMaterial({
+          uniforms: {
+            size: { value: 2.5 },
+            color: { value: new THREE.Color(0x34d399) },
+            maskTex: { value: maskTexture }
+          },
+          vertexShader: particleVertexShader,
+          fragmentShader: particleFragmentShader,
+          transparent: true,
+          depthWrite: false
+        });
+        particles = new THREE.Points(particleGeometry, particleMaterial);
+        scene.add(particles);
+
+        // Lines removed per request: only particles (stars) remain
+
+        // Build initial mask and update on layout changes
+        updateMask();
+        // Update mask after feather icon replacement and any late layout
+        setTimeout(updateMask, 250);
+        document.addEventListener('scroll', onScrollOrLayout, { passive: true });
+        window.addEventListener('resize', onScrollOrLayout, false);
+        // Input + resize listeners
+        document.addEventListener('mousemove', onDocumentMouseMove, false);
+        window.addEventListener('resize', onWindowResize, false);
+      }
+
+      function onScrollOrLayout() {
+        updateMask();
+      }
+
+      function onWindowResize() {
+        windowHalfX = window.innerWidth / 2;
+        windowHalfY = window.innerHeight / 2;
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        if (maskCanvas) {
+          maskCanvas.width = window.innerWidth;
+          maskCanvas.height = window.innerHeight;
+        }
+        updateMask();
+      }
+
+      function onDocumentMouseMove(event) {
+        mouseX = (event.clientX - windowHalfX) * 0.1;
+        mouseY = (event.clientY - windowHalfY) * 0.1;
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+
+        const positions = particles.geometry.attributes.position.array;
+        const velocities = particles.geometry.attributes.velocity.array;
+
+        // Move particles
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          positions[i * 3] += velocities[i * 3];
+          positions[i * 3 + 1] += velocities[i * 3 + 1];
+          positions[i * 3 + 2] += velocities[i * 3 + 2];
+          if (positions[i * 3 + 1] < -400 || positions[i * 3 + 1] > 400) velocities[i * 3 + 1] *= -1;
+          if (positions[i * 3] < -400 || positions[i * 3] > 400) velocities[i * 3] *= -1;
+          if (positions[i * 3 + 2] < -400 || positions[i * 3 + 2] > 400) velocities[i * 3 + 2] *= -1;
+        }
+        particles.geometry.attributes.position.needsUpdate = true;
+
+        // Lines update removed: no connections, only moving points
+
+        render();
+      }
+
+
+      // Draw DOM exclusion zones into maskCanvas (alpha=1 areas will hide particles)
+      function updateMask() {
+        if (!maskCtx) return;
+        maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+        maskCtx.fillStyle = 'rgba(255,255,255,1)';
+        const elements = document.querySelectorAll([
+          'header',
+          'footer',
+          '.tilt-card',
+          '.projects-carousel .card',
+          '.projects-carousel .cardb',
+          'img',
+          'video',
+          'canvas:not(#bg-canvas)'
+        ].join(','));
+        elements.forEach(el => {
+          const r = el.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) return;
+          // draw rounded rect to soften edges
+          const x = Math.max(0, r.left);
+          const y = Math.max(0, r.top);
+          const w = Math.min(maskCanvas.width - x, r.width);
+          const h = Math.min(maskCanvas.height - y, r.height);
+          const radius = 10;
+          maskCtx.beginPath();
+          maskCtx.moveTo(x + radius, y);
+          maskCtx.lineTo(x + w - radius, y);
+          maskCtx.quadraticCurveTo(x + w, y, x + w, y + radius);
+          maskCtx.lineTo(x + w, y + h - radius);
+          maskCtx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+          maskCtx.lineTo(x + radius, y + h);
+          maskCtx.quadraticCurveTo(x, y + h, x, y + h - radius);
+          maskCtx.lineTo(x, y + radius);
+          maskCtx.quadraticCurveTo(x, y, x + radius, y);
+          maskCtx.closePath();
+          maskCtx.fill();
+        });
+        if (maskTexture) maskTexture.needsUpdate = true;
+      }
+
+      function render() {
+        camera.position.x += (mouseX - camera.position.x) * 0.05;
+        camera.position.y += (-mouseY - camera.position.y) * 0.05;
+        camera.lookAt(scene.position);
+        renderer.render(scene, camera);
+      }
+
+      init();
+      animate();
+    </script>
+    <!-- Tailwind CSS (loads after config) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Feather Icons -->
+    <script src="https://unpkg.com/feather-icons"></script>
+
+    <style>
+        /* Custom scrollbar for a more modern look */
+        :root {
+            /* Lighter electric color */
+            --electric-border-color: #b3a6ff;
+            --electric-light-color: oklch(from var(--electric-border-color) l c h);
+            --gradient-color: oklch(from var(--electric-border-color) 0.3 calc(c / 2) h / 0.4);
+            --color-neutral-900: oklch(0.185 0 0);
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FFFBEB;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #E5E7EB;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #D1D5DB;
+        }
+        /* Style for section headers */
+        .section-heading::after {
+            content: '';
+            display: block;
+            position: relative;
+            top: -5px;
+            width: 200px;
+            height: 1px;
+            background-color: #E5E7EB;
+            margin-left: 20px;
+        }
+        /* Active nav link style */
+        .nav-link.active {
+            color: #64ffda;
+        }
+        /* Vertical lines for side elements */
+        .side-element::after {
+            content: '';
+            display: block;
+            width: 1px;
+            height: 90px;
+            margin: 0 auto;
+            background-color: #B2B5E0;
+        }
+        /* Main content container */
+        html { background: linear-gradient(135deg, #d8d2e6 0%, #d2cbe0 50%, #cfc8dc 100%); }
+        body {
+            position: relative;
+            background: linear-gradient(135deg, #d8d2e6 0%, #d2cbe0 50%, #cfc8dc 100%) !important; /* soft lavender gradient */
+            overflow-x: hidden;
+        }
+
+        /* Disable gradient overlay so solid background is visible */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: transparent;
+            z-index: -2;
+            pointer-events: none;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            body { animation: none; }
+        }
+        /* So the lavender background stays visible over the animated layer */
+        .animation-wrapper { opacity: 0.12 !important; background-image: linear-gradient(135deg, rgba(255,255,255,0), rgba(255,255,255,0)) !important; }
+        /* Light, subtle overlay for the mobile menu */
+        #mobile-menu {
+            background: linear-gradient(135deg, rgba(197,173,197,0.92), rgba(178,181,224,0.92));
+            backdrop-filter: blur(var(--global-blur));
+            -webkit-backdrop-filter: blur(var(--global-blur));
+            box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+        }
+        /* Content backdrop panel for readability */
+        .content-backdrop {
+            /* Make panel transparent so global background is visible */
+            background: transparent !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        @media (max-width: 768px) {
+            .content-backdrop {
+                /* Keep transparent on mobile so global background is consistent */
+                background: transparent !important;
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
+            }
+            body {
+                animation-duration: 36s; /* reduce intensity on mobile */
+            }
+        }
+
+        /* Card/box base overrides: switch card tint/hover/border to green */
+        .bg-secondary {
+            background-color: rgba(16, 185, 129, 0.10) !important; /* emerald-500 at ~10% */
+        }
+        .hover\:bg-slate-800\/60:hover {
+            background-color: rgba(16, 185, 129, 0.14) !important; /* emerald hover */
+        }
+        .border-gray-200\/70 {
+            border-color: rgba(16, 185, 129, 0.35) !important; /* emerald border */
+        }
+        /* Button override: make bg-accent green only for filled buttons */
+        .bg-accent {
+            background-color: #10B981 !important; /* emerald-500 */
+        }
+        .bg-accent:hover {
+            background-color: #0ea371 !important; /* slightly darker emerald */
+        }
+        /* Gradient hero name */
+        .gradient-text {
+            background: linear-gradient(90deg, #10B981 0%, #3B82F6 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        /* Nicer primary button */
+        .btn-gradient {
+            background: linear-gradient(135deg, #10B981, #059669) !important;
+            color: #FFFBEB !important;
+            border: none !important;
+        }
+        .btn-gradient:hover {
+            filter: brightness(0.95);
+        }
+        /* Tilt cards: rounder + deeper shadow + gentle hover lift */
+        .tilt-card {
+            border-radius: 1rem !important; /* rounded-xl */
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08) !important;
+            transition: transform 0.3s ease, box-shadow 0.3s ease !important;
+            position: relative; /* required for electric effects */
+            overflow: hidden;   /* hide glow bleed */
+            border: 1px solid var(--electric-border-color);
+            filter: url(#turbulent-displace);
+        }
+        /* Card typography override: Times New Roman on all card text */
+        .tilt-card,
+        .tilt-card h1, .tilt-card h2, .tilt-card h3, .tilt-card h4, .tilt-card h5, .tilt-card h6,
+        .tilt-card p, .tilt-card li, .tilt-card span, .tilt-card a,
+        .tilt-card .title, .tilt-card .stack, .tilt-card .desc {
+            font-family: "Times New Roman", Times, serif !important;
+        }
+        .tilt-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(0,0,0,0.12) !important; }
+
+        /* Electric glow + cursor-follow spotlight */
+        .tilt-card::before {
+            content: '';
+            position: absolute;
+            inset: -1px;
+            background: linear-gradient(-30deg, color-mix(in oklab, var(--gradient-color) 60%, transparent), transparent, color-mix(in oklab, var(--gradient-color) 60%, transparent)),
+                        radial-gradient(140px circle at var(--px,50%) var(--py,50%), color-mix(in oklab, var(--electric-light-color) 35%, transparent), color-mix(in oklab, var(--electric-border-color) 20%, transparent) 60%, transparent 70%);
+            pointer-events: none;
+            opacity: var(--hover, 0);
+            transition: opacity .2s ease;
+        }
+        .tilt-card::after {
+            content: '';
+            position: absolute;
+            inset: -1px;
+            padding: 1px;
+            border-radius: inherit;
+            background: conic-gradient(from 0deg, var(--electric-border-color), #94e1ff, #cdbbff, var(--electric-border-color));
+            filter: blur(10px);
+            opacity: calc(var(--hover, 0) * .35);
+            mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            animation: electric-border 6s linear infinite;
+            pointer-events: none;
+            mix-blend-mode: screen;
+        }
+        @keyframes electric-border { to { transform: rotate(1turn); } }
+
+        /* Remove electric treatment from Projects carousel cards */
+        /* Project front labels as pills */
+        .projects-carousel .front-label {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            border-radius: 9999px;
+            background: rgba(196, 145, 2, 0.15);
+            color: #C49102;
+            backdrop-filter: blur(2px);
+            border: 1px solid rgba(196,145,2,0.5);
+        }
+
+        /* Link stylings for requested emphasis */
+        .projects-carousel .back .actions a.project-link {
+            font-style: italic;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+            font-weight: 500;
+        }
+        /* Offer letter links in experience cards */
+        .tilt-card a.offer-link {
+            color: #ffffff !important;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+            font-style: italic;
+        }
+
+        /* Front CTA button on project cards */
+        .projects-carousel .front .front-cta {
+            position: absolute;
+            left: 50%;
+            bottom: 10px;
+            transform: translateX(-50%);
+            font-style: italic;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+            color: #ffffff;
+            background: rgba(0,0,0,0.35);
+            padding: 6px 10px;
+            border-radius: 10px;
+            backdrop-filter: blur(2px);
+            z-index: 4;
+        }
+        /* Status tag styling */
+        .projects-carousel .back .title .status-ongoing {
+            margin-left: 6px;
+            font-style: italic;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+            font-weight: 400;
+        }
+        /* Subtle link underline for readability */
+        main a:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+        /* Muted heading color for select titles */
+        .muted-heading { color: #999B9B !important; }
+
+        /* Stronger default text color for readability across the page */
+        main p,
+        main li,
+        main span { color: #0f172a; } /* slate-900 */
+        .section-heading,
+        h1, h2, h3 { color: #0b1220; }
+        .tilt-card h3,
+        .tilt-card p,
+        .tilt-card li { color: #0f172a; }
+
+        /* Global backdrop blur application */
+        header,
+        footer,
+        .content-backdrop,
+        .tilt-card,
+        .projects-carousel .card,
+        .projects-carousel .cardb {
+            backdrop-filter: blur(var(--global-blur));
+            -webkit-backdrop-filter: blur(var(--global-blur));
+        }
+
+        /* Cards must use a consistent 15px blur (overrides global blur) */
+        .tilt-card,
+        .projects-carousel .card,
+        .projects-carousel .cardb {
+            backdrop-filter: blur(15px) !important;
+            -webkit-backdrop-filter: blur(15px) !important;
+        }
+
+        /* Glassmorphism surface styling for main panels */
+        header,
+        footer,
+        .content-backdrop,
+        .tilt-card {
+            background-color: rgba(255, 255, 255, 0.5) !important;
+            box-shadow: 0 1px 12px rgba(0, 0, 0, 0.25) !important;
+            border: 1px solid rgba(255, 255, 255, 0.3) !important;
+        }
+
+        /* Override: Section cards use requested #999B9B background */
+        .tilt-card {
+            background-color: #999B9B !important;
+            border-color: rgba(0, 0, 0, 0.15) !important;
+            color: #0b1220;
+        }
+
+        /* Ensure the About section containers also get electric effects */
+        #about .bg-secondary\/50 { position: relative; overflow: hidden; }
+
+        /* Footer background custom color */
+        footer {
+            background-color: #c4aead !important;
+        }
+
+        /* About section: set cards for Technical Skills and Languages to #d3d3d3 */
+        /* Panels that currently use the utility class bg-secondary/50 */
+        #about .bg-secondary\/50 {
+            background-color: #d3d3d3 !important;
+        }
+        /* Language tiles only (avoid changing tech badges) */
+        #about .tilt-card.px-4.py-3 {
+            background-color: #d3d3d3 !important;
+        }
+
+        /* Minimal Tailwind fallback (in case CDN fails) */
+        /* Only basic utilities we rely on for header/nav layout */
+        .hidden { display: none !important; }
+        .block { display: block !important; }
+        .flex { display: flex !important; }
+        .grid { display: grid !important; }
+        .items-center { align-items: center !important; }
+        .justify-between { justify-content: space-between !important; }
+        .justify-center { justify-content: center !important; }
+        .space-x-6 > * + * { margin-left: 1.5rem !important; }
+        .container { max-width: 1200px; margin-left: auto; margin-right: auto; }
+        .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+        .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+        .py-12 { padding-top: 3rem; padding-bottom: 3rem; }
+        .pt-24 { padding-top: 6rem; }
+        .mb-12 { margin-bottom: 3rem; }
+        .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+        .font-bold { font-weight: 700; }
+        .fixed { position: fixed; }
+        .top-0 { top: 0; }
+        .left-0 { left: 0; }
+        .right-0 { right: 0; }
+        .bottom-0 { bottom: 0; }
+        .z-50 { z-index: 50; }
+        .rounded-md { border-radius: 0.375rem; }
+        .rounded-2xl { border-radius: 1rem; }
+        .border { border-width: 1px; border-style: solid; }
+        .text-center { text-align: center; }
+        /* md breakpoint */
+        @media (min-width: 768px) {
+            .md\:flex { display: flex !important; }
+            .md\:hidden { display: none !important; }
+            .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .md\:px-16 { padding-left: 4rem; padding-right: 4rem; }
+        }
+        /* lg breakpoint */
+        @media (min-width: 1024px) {
+            .lg\:flex { display: flex !important; }
+            .lg\:hidden { display: none !important; }
+            .lg\:px-24 { padding-left: 6rem; padding-right: 6rem; }
+        }
+        /* Full-bleed, full-screen sections across the portfolio */
+        .full-bleed {
+            width: 100vw;
+            margin-left: calc(50% - 50vw);
+            margin-right: calc(50% - 50vw);
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+            background: transparent !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            border-radius: 0 !important;
+        }
+        /* Account for fixed header (~72px) so content doesn't hide underneath */
+        .full-bleed > section {
+            min-height: calc(100vh - 72px);
+            display: flex;
+            align-items: center;
+        }
+        /* Keep some horizontal breathing room on larger screens */
+        @media (min-width: 1024px) {
+            .full-bleed > section { padding-left: 4rem; padding-right: 4rem; }
+        }
+        @media (min-width: 1280px) {
+            .full-bleed > section { padding-left: 6rem; padding-right: 6rem; }
+        }
+        /* Header gradient override (#898891) */
+        #header {
+            background: linear-gradient(90deg, #898891 0%, #9C9CA3 50%, #7F7F87 100%) !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            border-bottom: 1px solid rgba(0,0,0,0.08) !important;
+        }
+        #header a,
+        #header .nav-link { color: #ffffff !important; }
+        #header .nav-link.active { color: #FFFBEB !important; }
+        #header a:hover,
+        #header .nav-link:hover { color: #FFFBEB !important; }
+        /* Brand + resume button */
+        header .text-accent { color: #ffffff !important; }
+        header a.border { border-color: rgba(255,255,255,0.7) !important; }
+        header a.border:hover { background-color: rgba(255,255,255,0.12) !important; }
+
+        /* Mobile menu to match gradient */
+        #mobile-menu {
+            background: linear-gradient(135deg, #898891 0%, #7F7F87 100%) !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        #mobile-menu a { color: #ffffff !important; }
+        #mobile-menu a:hover { color: #FFFBEB !important; }
+
+        /* Three.js canvas layer (above background, below content) */
+        #bg-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0; /* sit above body/background, below content */
+            display: block;
+            pointer-events: none; /* ensure it never blocks interaction */
+        }
+    </style>
+</head>
+<body class="bg-primary font-poppins text-slate antialiased">
+
+    <!-- Electric displacement filter (used by cards) -->
+    <svg width="0" height="0" style="position:fixed; pointer-events:none" aria-hidden="true">
+        <filter id="turbulent-displace">
+            <feTurbulence type="turbulence" baseFrequency="0.008 0.02" numOctaves="2" seed="3" result="noise"/>
+            <feDisplacementMap in="SourceGraphic" in2="noise" scale="6" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+    </svg>
+
+    <!-- Fullscreen Three.js background canvas -->
+    <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+    
+
+    <!-- 3D Animation Background -->
+    <div id="animation-container">
+        <!-- Inlined 3D animation for reliability without a server -->
+        <div class="animation-background">
+            <div class="animation-container">
+                <div class="animation-wrapper">
+                    <div class="scene">
+                        <div class="pivot">
+                            <div class="starHedron">
+                                <!-- 10 sides -->
+                                <div class="pentagon side">
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                </div>
+                                <div class="pentagon side">
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                </div>
+                                <div class="pentagon side">
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                </div>
+                                <div class="pentagon side">
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                </div>
+                                <div class="pentagon side">
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                </div>
+                                <div class="pentagon side">
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                </div>
+                                <div class="pentagon side">
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                </div>
+                                <div class="pentagon side">
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                </div>
+                                <div class="pentagon side">
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                </div>
+                                <div class="pentagon side">
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                </div>
+                                <!-- 2 lids -->
+                                <div class="pentagon lid">
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                </div>
+                                <div class="pentagon lid">
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                    <div class="triangle"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header & Navigation -->
+    <header id="header" class="fixed top-0 left-0 right-0 z-50 bg-white/60 backdrop-blur-md transition-transform duration-300 border-b border-transparent">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="#" class="text-accent text-2xl font-bold tracking-wider hover:opacity-80 transition-opacity">SK</a>
+            <div class="hidden md:flex space-x-6 items-center text-light-slate">
+                <!-- Social icons (left of Resume) -->
+                <a href="https://github.com/jaat100rabh" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors duration-300" aria-label="GitHub">
+                    <i data-feather="github" class="w-5 h-5"></i>
+                </a>
+                <a href="https://www.linkedin.com/in/saurabh-kumar-singh-521838272/" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors duration-300" aria-label="LinkedIn">
+                    <i data-feather="linkedin" class="w-5 h-5"></i>
+                </a>
+                <a href="https://instagram.com/100rabh_k._singh" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors duration-300" aria-label="Instagram">
+                    <i data-feather="instagram" class="w-5 h-5"></i>
+                </a>
+                <!-- Resume (left of Menu) -->
+                <a href="singh%20resume.pdf" target="_blank" rel="noopener noreferrer" download="Singh_Resume.pdf" class="border border-accent text-accent px-4 py-2 rounded-md hover:bg-accent/10 transition-colors duration-300">Resume</a>
+                <!-- Menu (rightmost) -->
+                <div class="header-menu">
+                    <div class="hList">
+                        <div class="menu">
+                            <span class="menu-title">Menu</span>
+                            <div class="menu-dropdown">
+                                <a href="#about" class="nav-link">About</a>
+                                <a href="#experience" class="nav-link">Experience</a>
+                                <a href="#projects" class="nav-link">Projects</a>
+                                <a href="#contact" class="nav-link">Contact</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Mobile Menu Button -->
+            <button id="mobile-menu-btn" class="md:hidden text-accent">
+                <i data-feather="menu" class="w-6 h-6"></i>
+            </button>
+        </nav>
+    </header>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="hidden fixed inset-0 bg-secondary z-40 md:hidden">
+        <div class="flex flex-col items-center justify-center h-full space-y-8 text-xl text-light-slate">
+            <a href="#about" class="mobile-link hover:text-accent transition-colors duration-300">About</a>
+            <a href="#experience" class="mobile-link hover:text-accent transition-colors duration-300">Experience</a>
+            <a href="#projects" class="mobile-link hover:text-accent transition-colors duration-300">Projects</a>
+            <a href="#contact" class="mobile-link hover:text-accent transition-colors duration-300">Contact</a>
+            <div class="flex items-center space-x-6">
+                <a href="https://github.com/jaat100rabh" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors duration-300" aria-label="GitHub">
+                    <i data-feather="github" class="w-6 h-6"></i>
+                </a>
+                <a href="https://www.linkedin.com/in/saurabh-kumar-singh-521838272/" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors duration-300" aria-label="LinkedIn">
+                    <i data-feather="linkedin" class="w-6 h-6"></i>
+                </a>
+                <a href="https://instagram.com/100rabh_k._singh" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors duration-300" aria-label="Instagram">
+                    <i data-feather="instagram" class="w-6 h-6"></i>
+                </a>
+            </div>
+            <a href="singh%20resume.pdf" target="_blank" rel="noopener noreferrer" download="Singh_Resume.pdf" class="border border-accent text-accent px-6 py-3 rounded-md hover:bg-accent/10 transition-colors duration-300 mt-4">Resume</a>
+        </div>
+    </div>
+
+    <!-- Left Side Elements (Social) -->
+    <div class="hidden lg:flex fixed bottom-0 left-12 flex-col items-center space-y-6 z-10">
+        <a href="https://github.com/jaat100rabh" target="_blank" rel="noopener noreferrer" class="hover:text-accent hover:-translate-y-1 transition-all duration-300">
+            <i data-feather="github" class="w-6 h-6"></i>
+        </a>
+        <a href="https://www.linkedin.com/in/saurabh-kumar-singh-521838272/" target="_blank" rel="noopener noreferrer" class="hover:text-accent hover:-translate-y-1 transition-all duration-300">
+            <i data-feather="linkedin" class="w-6 h-6"></i>
+        </a>
+        <a href="https://instagram.com/100rabh_k._singh" target="_blank" rel="noopener noreferrer" class="hover:text-accent hover:-translate-y-1 transition-all duration-300">
+            <i data-feather="instagram" class="w-6 h-6"></i>
+        </a>
+        <div class="side-element"></div>
+    </div>
+
+    <!-- Right Side Elements (Email) -->
+    <div class="hidden lg:flex fixed bottom-0 right-12 flex-col items-center space-y-24 z-10">
+        <a href="mailto:siktara9999@gmail.com" class="text-sm tracking-widest hover:text-accent hover:-translate-y-1 transition-all duration-300" style="writing-mode: vertical-rl;">
+            siktara9999@gmail.com
+        </a>
+        <div class="side-element"></div>
+    </div>
+
+
+    <main class="container mx-auto px-6 md:px-16 lg:px-24 pt-24 content-backdrop rounded-2xl border border-gray-200/60 shadow-sm full-bleed">
+
+        <!-- Hero Section -->
+        <section id="hero" class="min-h-screen flex flex-col justify-center -mt-24">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+                <div class="max-w-4xl order-2 md:order-1">
+                    <p  class="text-accent text-lg mb-4" data-typewriter data-mode="words" data-speed="250" data-pause="800" data-loop="0">       </p>
+                    <p  class="text-accent text-lg mb-4" data-typewriter data-mode="words" data-speed="250" data-pause="800" data-loop="0">        </p>
+                    <p  class="text-accent text-lg mb-4" data-typewriter data-mode="words" data-speed="250" data-pause="800" data-loop="0">Hi, my name is</p>
+                    <h1 class="text-4xl sm:text-6xl lg:text-7xl font-bold gradient-text" data-typewriter data-mode="words" data-speed="220" data-pause="1200" data-loop="0">Saurabh Kumar Singh</h1>
+                    <h2 class="text-4xl sm:text-6xl lg:text-7xl font-bold text-slate mt-2" data-typewriter data-mode="words" data-speed="220" data-pause="1200" data-loop="0">I build things for the web.</h2>
+                    <p class="mt-6 max-w-xl text-lg" data-typewriter data-mode="words" data-speed="160" data-delete-speed="120" data-pause="1400" data-loop="0">
+                        Hi, I’m Saurabh K Singh, a passionate Software Developer & Frontend Developer. I enjoy turning ideas into scalable and user-friendly solutions while blending creativity with problem-solving.
+                    </p>
+                    <div class="mt-8 flex flex-col space-y-2">
+                        <a href="https://wa.me/918650115781?text=Hello%20Saurabh%2C%20I%20saw%20your%20portfolio%20and%20would%20love%20to%20connect." target="_blank" rel="noopener noreferrer" aria-label="Open WhatsApp chat" class="inline-flex items-center gap-1 bg-accent text-primary font-medium py-2 px-4 text-sm rounded-full shadow-md ring-1 ring-accent/20 hover:shadow-lg hover:bg-accent/90 transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40">
+                            <i data-feather="message-circle" class="w-4 h-4"></i>
+                            <span>Get In Touch</span>
+                        </a>
+                        <p class="text-xs text-slate">Opens WhatsApp with a pre-filled message.</p>
+                    </div>
+                </div>
+                <div class="flex justify-center md:justify-end order-1 md:order-2">
+                    <img src="WhatsApp%20Image%202025-08-22%20at%2019.17.44_7fe6f9cf.jpg" alt="Portrait of Saurabh Kumar Singh wearing a blazer" loading="lazy" decoding="async" class="w-40 h-40 sm:w-52 sm:h-52 lg:w-64 lg:h-64 rounded-full object-cover shadow-xl border-4 border-white/80" />
+                </div>
+            </div>
+        </section>
+
+        <!-- About Me Section -->
+        <section id="about" class="py-24">
+            <div class="max-w-4xl">
+                <div class="flex items-center mb-12">
+                    <h2 class="text-3xl font-bold text-light-slate">01. About Me</h2>
+                    <span class="ml-5 h-px bg-gray-200 flex-1"></span>
+                </div>
+                <p class="text-lg leading-relaxed mb-6" data-typewriter data-loop="0" data-speed="20" data-delete-speed="10" data-pause="1200">
+                    Hello! I'm Saurabh Kumar Singh, a Computer Science Engineering student at Jain College of Engineering and Research. My journey into technology began with a strong curiosity for how things work, which led me to dive deep into C, Java, and modern web technologies.Today, I’m passionate about leveraging technology to solve real‑world challenges. Whether it’s developing user‑friendly web experiences or exploring cloud deployment with AWS and DigitalOcean, I’m driven to contribute meaningfully to impactful projects.
+               
+                </p>
+                
+                <div class="mt-8 p-6 bg-secondary rounded-lg border border-gray-200/70 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <h3 class="text-xl font-semibold text-light-slate mb-4 flex items-center">
+                                <i data-feather="code" class="w-6 h-6 mr-2 text-accent"></i>
+                                Technical Skills
+                            </h3>
+                            <div class="space-y-3">
+                                <div class="flex items-center">
+                                    <i data-feather="check" class="w-4 h-4 mr-2 text-accent"></i>
+                                    <span>JavaScript / TypeScript</span>
+                                </div>
+                                <div class="flex items-center">
+                                    <i data-feather="check" class="w-4 h-4 mr-2 text-accent"></i>
+                                    <span>React.js / Next.js</span>
+                                </div>
+                                <div class="flex items-center">
+                                    <i data-feather="check" class="w-4 h-4 mr-2 text-accent"></i>
+                                    <span>Node.js & Express</span>
+                                </div>
+                                <div class="flex items-center">
+                                    <i data-feather="check" class="w-4 h-4 mr-2 text-accent"></i>
+                                    <span>MongoDB & SQL</span>
+                                </div>
+                                <div class="flex items-center">
+                                    <i data-feather="check" class="w-4 h-4 mr-2 text-accent"></i>
+                                    <span>Python & Flask</span>
+                                </div>
+                                <div class="flex items-center">
+                                    <i data-feather="check" class="w-4 h-4 mr-2 text-accent"></i>
+                                    <span>AWS & Cloud Services</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-semibold text-light-slate mb-4 flex items-center">
+                                <i data-feather="star" class="w-6 h-6 mr-2 text-accent"></i>
+                                Tech Stack
+                            </h3>
+                            <div class="flex flex-wrap gap-3">
+                                <span class="tech-badge tilt-card group">
+                                    <i data-feather="code" class="w-4 h-4 mr-1"></i>
+                                    JavaScript
+                                </span>
+                                <span class="tech-badge tilt-card group">
+                                    <i data-feather="aperture" class="w-4 h-4 mr-1"></i>
+                                    React
+                                </span>
+                                <span class="tech-badge tilt-card group">
+                                    <i data-feather="database" class="w-4 h-4 mr-1"></i>
+                                    MongoDB
+                                </span>
+                                <span class="tech-badge tilt-card group">
+                                    <i data-feather="terminal" class="w-4 h-4 mr-1"></i>
+                                    Node.js
+                                </span>
+                                <span class="tech-badge tilt-card group">
+                                    <i data-feather="git-branch" class="w-4 h-4 mr-1"></i>
+                                    Git
+                                </span>
+                                <span class="tech-badge tilt-card group">
+                                    <i data-feather="cloud" class="w-4 h-4 mr-1"></i>
+                                    AWS
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-8 p-6 bg-secondary rounded-lg border border-gray-200/70 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
+                    <h3 class="text-xl font-semibold text-light-slate mb-4 flex items-center">
+                        <i data-feather="globe" class="w-6 h-6 mr-2 text-accent"></i>
+                        Languages
+                    </h3>
+                    <div class="flex flex-wrap gap-6">
+                        <div class="flex flex-col items-center group tilt-card px-4 py-3 min-w-[140px]">
+                            <div class="w-24 h-24 rounded-full bg-accent/10 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform overflow-hidden">
+                                <img src="Screenshot 2025-09-23 220821.png" alt="Indian Flag" class="w-24 h-24 rounded-full object-cover border border-white/40 shadow" />
+                            </div>
+                            <span class="text-base font-medium">Hindi</span>
+                            <span class="text-sm text-slate/70">Fluent</span>
+                        </div>
+                        
+                        <div class="flex flex-col items-center group tilt-card px-4 py-3 min-w-[140px]">
+                            <div class="w-24 h-24 rounded-full bg-accent/10 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform overflow-hidden">
+                                <img src="Screenshot 2025-09-23 220801.png" alt="English Flag" class="w-24 h-24 rounded-full object-cover border border-white/40 shadow" />
+                            </div>
+                            <span class="text-base font-medium">English</span>
+                            <span class="text-sm text-slate/70">Professional</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <style>
+            @keyframes spin-slow {
+                from { transform: rotate(360deg); }
+                to { transform: rotate(0deg); }
+            }
+            .spin-slow {
+                animation: spin-slow 5s linear infinite;
+            }
+            /* Plain CSS for tech badges (replacing Tailwind @apply) */
+            .tech-badge {
+                padding: 0.75rem 0.75rem;
+                background: rgba(178, 181, 224, 0.35);
+                font-size: 0.875rem;
+                border-radius: 9999px;
+                display: inline-flex;
+                align-items: center;
+                gap: 0.25rem;
+                border: 1px solid rgba(178, 181, 224, 0.5);
+                transition: all 0.3s ease;
+                box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+                will-change: transform;
+            }
+            .tech-badge:hover {
+                background: rgba(197, 173, 197, 0.35);
+                transform: translateY(-1px);
+                box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+            }
+            .tech-badge i { width: 1rem; height: 1rem; transition: transform 0.3s ease; }
+            .tech-badge:hover i { transform: rotate(12deg) scale(1.05); }
+        </style>
+        
+        <script>
+            // Removed typing animation for a clean, static About section
+        </script>
+
+        <!-- Experience Section -->
+        <section id="experience" class="py-24">
+            <div class="max-w-3xl">
+                <div class="flex items-center mb-12">
+                    <h2 class="text-3xl font-bold text-light-slate">02. Experience</h2>
+                    <span class="ml-5 h-px bg-gray-200 flex-1"></span>
+                </div>
+                <p class="text-lg text-slate/80 mb-6">Hands-on work with cloud platforms and modern web technologies. Here’s a snapshot of where I’ve applied my skills in real projects and internships.</p>
+                <div class="tilt-wrap">
+                    <div class="tilt-card bg-secondary p-6 rounded-lg shadow-md border border-gray-200/70 hover:shadow-lg transition-all duration-300">
+                        <h3 class="text-xl font-semibold text-light-slate" data-tilt-z="3">AWS & Digital Ocean Intern</h3>
+                        <p class="text-accent mb-2" data-tilt-z="2">Softmusk Pvt Ltd | Belgaum, India</p>
+                        <ul class="list-disc list-inside space-y-2 mt-4" data-tilt-z="1">
+                            <li>Deployed and managed cloud-based applications on AWS and DigitalOcean, ensuring optimal performance and scalability of virtual instances.</li>
+                            <li>Configured and maintained EC2 instances, security groups, and S3 storage, gaining practical experience in AWS cloud infrastructure management.</li>
+                            <li>Implemented basic networking setups, including IP configuration, DNS management, and load balancing across multiple servers.</li>
+                            <li>Automated environment setup and deployment processes using AWS services and best practices for efficient cloud resource utilization.</li>
+                            <li>Monitored and troubleshooted cloud infrastructure performance, ensuring reliability and seamless connectivity in multi-instance environments.</li>
+                        </ul>
+                    </div>
+                </div>
+                <!-- Unified Mentor Experience -->
+                <div class="tilt-wrap mt-6">
+                    <div class="tilt-card bg-secondary p-6 rounded-lg shadow-md border border-gray-200/70 hover:shadow-lg transition-all duration-300">
+                        <h3 class="text-xl font-semibold text-light-slate" data-tilt-z="3">Web Development Intern</h3>
+                        <p class="text-accent mb-1" data-tilt-z="2"><a href="https://www.unifiedmentor.com/" target="_blank" rel="noopener" class="hover:underline">Unified Mentor Pvt. Ltd.</a> | Remote</p>
+                        <p class="text-sm text-slate/80" data-tilt-z="2">25 Sep 2025 – 25 Dec 2025 • Unpaid • 3 months</p>
+                        <ul class="list-disc list-inside space-y-2 mt-4" data-tilt-z="1">
+                            <li>Assisted in designing and developing responsive web interfaces using HTML, CSS, and JavaScript.</li>
+                            <li>Collaborated with the development team on real-time projects and client-based tasks.</li>
+                            <li>Worked on integrating APIs and enhancing website functionality for better user experience.</li>
+                            <li>Improved UI/UX consistency and performance across multiple pages and devices.</li>
+                            <li>Participated in code reviews and debugging sessions with mentors for skill enhancement.</li>
+                            <li>Learned project management practices, teamwork, and version control using Git and GitHub.</li>
+                            <li>Internship performance to be evaluated for future opportunities and advanced training with Unified Mentor.</li>
+                        </ul>
+                        <div class="mt-4" data-tilt-z="1">
+                            <a href="OfferLetter%20unified.pdf" target="_blank" rel="noopener" class="offer-link">View Offer Letter</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- EazyByts Web Solutions Experience -->
+                <div class="tilt-wrap mt-6">
+                    <div class="tilt-card bg-secondary p-6 rounded-lg shadow-md border border-gray-200/70 hover:shadow-lg transition-all duration-300">
+                        <h3 class="text-xl font-semibold text-light-slate" data-tilt-z="3">Web Development Intern</h3>
+                        <p class="text-accent mb-1" data-tilt-z="2">
+                            <a href="https://eazybyts.com/about-us/" target="_blank" rel="noopener" class="hover:underline">EazyByts Web Solutions</a>
+                            | Remote
+                        </p>
+                        <p class="text-sm text-slate/80" data-tilt-z="2">Oct 2025 – Oct 2025 • Unpaid • 1 month</p>
+                        <ul class="list-disc list-inside space-y-2 mt-4" data-tilt-z="1">
+                            <li>Collaborated with the management team to design and develop modern, responsive web applications using HTML, CSS, JavaScript, and related frameworks.</li>
+                            <li>Gained hands-on experience in full-stack web development, working on real-world projects under professional supervision.</li>
+                            <li>Implemented UI enhancements and optimized front-end performance for improved user engagement.</li>
+                            <li>Learned and applied Agile-based project management practices to track and deliver development milestones efficiently.</li>
+                            <li>Participated in debugging sessions and peer code reviews to enhance code quality and consistency.</li>
+                            <li>Strengthened understanding of end-to-end web application workflows, from front-end design to backend integration.</li>
+                            <li>Contributed to collaborative development environments using Git and GitHub for version control.</li>
+                        </ul>
+                        <div class="mt-4" data-tilt-z="1">
+                            <a href="Offer%20Letter%20easybyte.pdf" target="_blank" rel="noopener" class="offer-link">View Offer Letter</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Projects Section -->
+        <section id="Projects" class="py-24">
+            <div class="max-w-2xl">
+                <div class="flex items-center mb-12">
+                    <h2 class="text-3xl font-bold text-light-slate">03.  Projects</h2>
+                    <span class="ml-5 h-px bg-gray-200 flex-1"></span>
+                </div>
+                <p class="text-lg text-slate/80 mb-10 max-w-3xl" data-typewriter data-loop="0" data-speed="20" data-delete-speed="10" data-pause="1200">A selection of things I’ve built recently — from full‑stack applications to practical tools. Flip the cards to see stacks, highlights, and links.</p>
+            </div>
+        </section>
+        <section>
+            <!-- 3D Rotating Projects Carousel -->
+            <div class="projects-carousel mt-12 md:mt-16">
+                <div class="carousel">
+                    <!-- Back plates -->
+                    <div class="cardb cb1"></div>
+                    <div class="cardb cb2"></div>
+                    <div class="cardb cb3"></div>
+                    <div class="cardb cb4"></div>
+                    <div class="cardb cb5"></div>
+                    <div class="cardb cb6"></div>
+
+                    <!-- Front cards -->
+                    <div class="card c1">
+                        <a href="https://github.com/jaat100rabh" target="_blank" rel="noopener" class="gh" aria-label="GitHub"></a>
+                        <div class="flip-container">
+                          <div class="flipper">
+                            <div class="front">
+                              <div class="plate-anim">
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                              </div>
+                              <div class="front-label" data-text="Career Hub">Career Hub</div>
+                              <a class="front-cta" href="https://major-2-navy.vercel.app/" target="_blank" rel="noopener">View my project</a>
+                            </div>
+                            <div class="back">
+                              <p class="title">Career Hub</p>
+                              <span class="stack">Next.js 15 • React 19 • Gemini AI • MongoDB • Tailwind CSS</span>
+                              <div class="desc">A full‑stack web app that bridges the gap between developers and co‑founders using AI‑powered career tools and project matching. Integrated with Google’s Gemini AI for intelligent resume analysis and interview practice.</div>
+                              <div class="actions"><a href="https://github.com/jaat100rabh/career-hub" target="_blank" rel="noopener">View on GitHub</a></div>
+                              <ul class="desc" style="text-align:left; margin-top:6px;">
+                                <li><strong>AI Resume Analyzer</strong> — Match % vs. project needs, skill gap analysis</li>
+                                <li><strong>AI Interview Practice (AVA)</strong> — Personalized Q&A from resume</li>
+                                <li><strong>Developer Dashboard</strong> — Hub for career tools and applications</li>
+                                <li><strong>Profile Management</strong> — Skills, experience, education, resume upload</li>
+                                <li><strong>Project Discovery</strong> — Browse/apply to relevant projects by skills</li>
+                              </ul>
+                              <div class="actions" style="margin-top:8px;"><a href="https://github.com/jaat100rabh/career-hub" target="_blank" rel="noopener">View on GitHub</a></div>
+                              <div class="actions" style="margin-top:4px;"><a href="https://major-2-navy.vercel.app/" target="_blank" rel="noopener" class="project-link">View my project</a></div>
+                            </div>
+                          </div>
+                        </div>
+                    </div>
+                    <div class="card c2">
+                        <a href="WhatsApp%20Image%202025-08-22%20at%2019.17.44_7fe6f9cf.jpg" target="_blank" rel="noopener" class="gh" aria-label="Open image"></a>
+                        <div class="flip-container">
+                          <div class="flipper">
+                            <div class="front">
+                              <div class="plate-anim">
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                              </div>
+                              <div class="front-label" data-text="BLOODSHIELD">BLOODSHIELD</div>
+                            </div>
+                            <div class="back">
+                              <p class="title">BLOODSHIELD<span class="status-ongoing">(Ongoing)</span></p>
+                              <span class="stack">HTML • CSS • JavaScript • Geolocation</span>
+                              <div class="desc">I developed a blood donation platform that connects donors and recipients in real-time. The website allows users to donate or request blood quickly during emergencies. It includes live location sharing to help nearby people reach each other instantly. Users can connect via phone, email, or location-based contact options. This platform ensures faster response in critical situations and promotes a culture of helping others.</div>
+                              <div class="actions"><a href="https://github.com/jaat100rabh" target="_blank" rel="noopener">View on GitHub</a></div>
+                            </div>
+                          </div>
+                        </div>
+                    </div>
+                    <div class="card c3">
+                        <a href="https://github.com/jaat100rabh/gmail.git" target="_blank" rel="noopener" class="gh" aria-label="GitHub"></a>
+                        <div class="flip-container">
+                          <div class="flipper">
+                            <div class="front">
+                              <div class="plate-anim">
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                              </div>
+                              <div class="front-label" data-text="Gmail to WhatsApp">Gmail to WhatsApp</div>
+                            </div>
+                            <div class="back">
+                              <p class="title">Gmail to WhatsApp</p>
+                              <span class="stack">HTML • CSS • JavaScript • Flask • Python • Gemini API</span>
+                              <div class="desc">Developed a platform that enables users to share emails directly to WhatsApp via Gmail integration. Implemented a WhatsApp share button to send selected emails seamlessly to WhatsApp chats. Integrated Gemini API to generate grammatically correct and reliable drafts in the compose section.</div>
+                              <div class="actions"><a href="https://github.com/jaat100rabh/gmail.git" target="_blank" rel="noopener">View on GitHub</a></div>
+                            </div>
+                          </div>
+                        </div>
+                    </div>
+                    <div class="card c4">
+                        <a href="https://github.com/jaat100rabh/career-hub" target="_blank" rel="noopener" class="gh" aria-label="GitHub"></a>
+                        <div class="flip-container">
+                          <div class="flipper">
+                            <div class="front">
+                              <div class="plate-anim">
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                              </div>
+                              <div class="front-label">Career Hub</div>
+                              <a class="front-cta" href="https://major-2-navy.vercel.app/" target="_blank" rel="noopener">View my project</a>
+                            </div>
+                            <div class="back">
+                              <p class="title">Career Hub</p>
+                              <span class="stack">Next.js 15 • React 19 • Gemini AI • MongoDB • Tailwind CSS</span>
+                              <div class="desc">A full‑stack web app that bridges the gap between developers and co‑founders using AI‑powered career tools and project matching. Integrated with Google’s Gemini AI for intelligent resume analysis and interview practice.</div>
+                              <ul class="desc" style="text-align:left; margin-top:6px;">
+                                <li><strong>AI Resume Analyzer</strong> — Match % vs. project needs, skill gap analysis</li>
+                                <li><strong>AI Interview Practice (AVA)</strong> — Personalized Q&A from resume</li>
+                                <li><strong>Developer Dashboard</strong> — Hub for career tools and applications</li>
+                                <li><strong>Profile Management</strong> — Skills, experience, education, resume upload</li>
+                                <li><strong>Project Discovery</strong> — Browse/apply to relevant projects by skills</li>
+                              </ul>
+                              <div class="actions" style="margin-top:8px;"><a href="https://github.com/jaat100rabh" target="_blank" rel="noopener">View on GitHub</a></div>
+                              <div class="actions" style="margin-top:4px;"><a href="https://major-2-navy.vercel.app/" target="_blank" rel="noopener" class="project-link">View my project</a></div>
+                            </div>
+                          </div>
+                        </div>
+                    </div>
+                    <div class="card c5">
+                        <a href="https://github.com/jaat100rabh" target="_blank" rel="noopener" class="gh" aria-label="GitHub"></a>
+                        <div class="flip-container">
+                          <div class="flipper">
+                            <div class="front">
+                              <div class="plate-anim">
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                              </div>
+                              <div class="front-label" data-text="BLOODSHIELD">BLOODSHIELD</div>
+                            </div>
+                            <div class="back">
+                              <p class="title">BLOODSHIELD<span class="status-ongoing">(Ongoing)</span></p>
+                              <span class="stack">HTML • CSS • JavaScript • Geolocation</span>
+                              <div class="desc">I developed a blood donation platform that connects donors and recipients in real-time. The website allows users to donate or request blood quickly during emergencies. It includes live location sharing to help nearby people reach each other instantly. Users can connect via phone, email, or location-based contact options. This platform ensures faster response in critical situations and promotes a culture of helping others.</div>
+                              <div class="actions"><a href="https://github.com/jaat100rabh/bloodshield.git" target="_blank" rel="noopener">View on GitHub</a></div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="card c6">
+                        <a href="https://github.com/jaat100rabh/gmail.git" target="_blank" rel="noopener" class="gh" aria-label="GitHub"></a>
+                        <div class="flip-container">
+                          <div class="flipper">
+                            <div class="front">
+                              <div class="plate-anim">
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                                <div class="line"><div class="cuboid"><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div><div class="side"></div></div></div>
+                              </div>
+                              <div class="front-label" data-text="Gmail to WhatsApp">Gmail to WhatsApp</div>
+                            </div>
+                            <div class="back">
+                              <p class="title">Gmail to WhatsApp</p>
+                              <span class="stack">HTML • CSS • Flask • Python • Gemini</span>
+                              <div class="desc">Share emails directly to WhatsApp via Gmail integration. Uses Gemini API to generate grammatically correct and reliable drafts in the compose section.</div>
+                              <div class="actions"><a href="https://github.com/jaat100rabh/gmail.git" target="_blank" rel="noopener">View on GitHub</a></div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Education Section -->
+        <section id="education" class="py-24">
+            <div class="max-w-3xl space-y-6">
+                <div class="flex items-center mb-12">
+                    <h2 class="text-3xl font-bold text-light-slate">04. Education</h2>
+                    <span class="ml-5 h-px bg-gray-200 flex-1"></span>
+                </div>
+                <p class="text-lg text-slate/80 mb-2" data-typewriter data-loop="0" data-speed="20" data-delete-speed="10" data-pause="1200">My academic journey and key milestones that shaped my foundation in computer science and problem‑solving.</p>
+                <div class="tilt-wrap">
+                    <a href="https://jcer.in/" target="_blank" rel="noopener" class="block">
+                    <div class="tilt-card bg-secondary p-6 rounded-lg shadow-lg border border-gray-200/70 hover:shadow-xl transition-all duration-300">
+                        <h3 class="text-xl font-semibold text-light-slate" data-tilt-z="3">B.Tech in Computer Science and Engineering</h3>
+                        <p class="text-accent mb-2" data-tilt-z="2">Jain College of Engineering and Research, Belgavi</p>
+                        <div data-tilt-z="1">
+                            <p class="text-sm">Expected Graduation: May 2026</p>
+                            <p class="text-sm mt-1">Current CGPA: 7.6 / 10</p>
+                        </div>
+                    </div>
+                    </a>
+                </div>
+                <div class="tilt-wrap">
+                    <a href="https://www.yayskool.com/school/js-public-school-aligarh-96001554" target="_blank" rel="noopener" class="block">
+                    <div class="tilt-card bg-secondary p-6 rounded-lg shadow-lg border border-gray-200/70 hover:shadow-xl transition-all duration-300">
+                        <h3 class="text-xl font-semibold text-light-slate" data-tilt-z="3">Higher Secondary (12th Standard)</h3>
+                        <p class="text-accent mb-2" data-tilt-z="2">J.S Public School, BDA Gaon, Gonda Road, Aligarh, Uttar Pradesh</p>
+                        <div data-tilt-z="1">
+                            <p class="text-sm">Year of Passed: 2022</p>
+                            <p class="text-sm mt-1">Percentage: 58.6%</p>
+                        </div>
+                    </div>
+                    </a>
+                </div>
+
+                <div class="tilt-wrap">
+                    <a href="https://www.hrisaligarh.in/" target="_blank" rel="noopener" class="block">
+                    <div class="tilt-card bg-secondary p-6 rounded-lg shadow-lg border border-gray-200/70 hover:shadow-xl transition-all duration-300">
+                        <h3 class="text-xl font-semibold text-light-slate" data-tilt-z="3">Secondary School (10th Standard)</h3>
+                        <p class="text-accent mb-2" data-tilt-z="2">H.R International School, Peepli, Gonda Road, Aligarh, Uttar Pradesh</p>
+                        <div data-tilt-z="1">
+                            <p class="text-sm">Year of Passed: 2020</p>
+                            <p class="text-sm mt-1">Percentage: 61.6%</p>
+                        </div>
+                    </div>
+                    </a>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Certifications Section -->
+        <section id="certifications" class="py-24">
+            <div class="max-w-3xl">
+                <div class="flex items-center mb-12">
+                    <h2 class="text-3xl font-bold text-light-slate">05. Certifications</h2>
+                    <span class="ml-5 h-px bg-gray-200 flex-1"></span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Row 1 -->
+                    <div class="tilt-wrap">
+                        <div class="tilt-card bg-secondary p-6 rounded-md flex items-center space-x-4 hover:bg-slate-800/60 transition-colors duration-300">
+                            <i data-feather="award" class="w-12 h-12 text-accent flex-shrink-0" data-tilt-z="1"></i>
+                            <div data-tilt-z="2">
+                                <h4 class="font-semibold text-light-slate text-lg">Full Stack Web Development</h4>
+                                <p class="text-base">Apna College (2025)</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tilt-wrap">
+                        <a href="dsa%20apna%20coll.pdf" target="_blank" rel="noopener" class="block">
+                            <div class="tilt-card bg-secondary p-6 rounded-md flex items-center space-x-4 hover:bg-slate-800/60 transition-colors duration-300">
+                                <i data-feather="award" class="w-12 h-12 text-accent flex-shrink-0" data-tilt-z="1"></i>
+                                <div data-tilt-z="2">
+                                    <h4 class="font-semibold text-light-slate text-lg">Java with DSA</h4>
+                                    <p class="text-base">Apna College (2024)</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+
+                    <!-- Row 2 -->
+                    <div class="tilt-wrap">
+                        <a href="delithe.pdf" target="_blank" rel="noopener" class="block">
+                            <div class="tilt-card bg-secondary p-6 rounded-md flex items-center space-x-4 hover:bg-slate-800/60 transition-colors duration-300">
+                                <i data-feather="award" class="w-12 h-12 text-accent flex-shrink-0" data-tilt-z="1"></i>
+                                <div data-tilt-z="2">
+                                    <h4 class="font-semibold text-light-slate text-lg">Basic Python</h4>
+                                    <p class="text-base">Delithe (2024)</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="tilt-wrap">
+                        <div class="tilt-card bg-secondary p-6 rounded-md flex items-center space-x-4 hover:bg-slate-800/60 transition-colors duration-300">
+                            <i data-feather="award" class="w-12 h-12 text-accent flex-shrink-0" data-tilt-z="1"></i>
+                            <div data-tilt-z="2">
+                                <h4 class="font-semibold text-light-slate text-lg">Basic coding in embedded C</h4>
+                                <p class="text-base">Delithe (2025)</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Row 3 (single centered) -->
+                    <div class="md:col-span-2 flex justify-center">
+                        <div class="tilt-wrap w-full md:w-auto">
+                            <a href="officemaster.pdf" target="_blank" rel="noopener" class="block">
+                                <div class="tilt-card bg-secondary p-6 rounded-md flex items-center space-x-4 hover:bg-slate-800/60 transition-colors duration-300">
+                                    <i data-feather="award" class="w-12 h-12 text-accent flex-shrink-0" data-tilt-z="1"></i>
+                                    <div data-tilt-z="2">
+                                        <h4 class="font-semibold text-light-slate text-lg">OfficeMaster PowerBi Workshop</h4>
+                                        <p class="text-base">Workshop</p>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section id="contact" class="py-24 text-center min-h-screen flex flex-col items-center justify-center">
+            <h2 class="text-2xl font-semibold text-emerald-500 mb-1">What's Next?</h2>
+            <h3 class="text-5xl md:text-6xl lg:text-7xl font-extrabold text-light-slate tracking-tight mb-6">Get In Touch</h3>
+            <p class="max-w-2xl mx-auto mb-10 text-slate/80 leading-relaxed">
+                I'm currently seeking new opportunities and my inbox is always open. Whether you have a question or just want to say hi, I'll do my best to get back to you!
+            </p>
+            <a href="https://mail.google.com/mail/?view=cm&fs=1&to=siktara9999@gmail.com&su=Hello%20from%20your%20portfolio&body=Hi%20Saurabh%2C%0A%0AI%20just%20viewed%20your%20portfolio%20and%20wanted%20to%20reach%20out.%0A%0A-%20" target="_blank" rel="noopener noreferrer" aria-label="Open Gmail compose"
+               class="inline-flex items-center justify-center px-10 py-4 rounded-xl bg-gray-600 text-white text-xl font-semibold tracking-wide shadow-[0_10px_25px_rgba(0,0,0,0.25)] ring-1 ring-gray-400/60 hover:shadow-[0_14px_28px_rgba(0,0,0,0.30)] transition-all duration-300">
+                Say Hello
+            </a>
+            <p class="mt-3 text-sm text-slate/60">Opens Gmail compose in a new tab.</p>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-12">
+        <div class="flex lg:hidden justify-center items-center space-x-6 mb-4">
+            <a href="https://github.com/jaat100rabh" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors duration-300">
+                <i data-feather="github" class="w-6 h-6"></i>
+            </a>
+            <a href="https://www.linkedin.com/in/saurabh-kumar-singh-521838272/" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors duration-300">
+                <i data-feather="linkedin" class="w-6 h-6"></i>
+            </a>
+            <a href="https://instagram.com/100rabh_k._singh" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors duration-300">
+                <i data-feather="instagram" class="w-6 h-6"></i>
+            </a>
+        </div>
+        <div class="text-center text-sm mt-4 space-y-1">
+            <p><a href="mailto:siktara9999@gmail.com" class="hover:text-accent transition-colors duration-300">siktara9999@gmail.com</a></p>
+            <p><a href="tel:8650115781" class="hover:text-accent transition-colors duration-300">+91 8650115781</a></p>
+        </div>
+        <p class="text-center text-xs mt-6">Designed & Built by Saurabh Kumar Singh</p>
+    </footer>
+
+    <!-- Global Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay hidden" aria-hidden="true" role="status">
+        <div class="ring">Loading
+            <span></span>
+        </div>
+    </div>
+
+    <script>
+        // 3D animation is inlined above for reliability
+
+        // Initialize Feather Icons
+        feather.replace();
+
+        // Mobile Menu Toggle
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const mobileLinks = document.querySelectorAll('.mobile-link');
+
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        mobileLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                mobileMenu.classList.add('hidden');
+            });
+        });
+
+        // Flip interaction for Projects carousel cards
+        (function(){
+            const deck = document.querySelector('.projects-carousel .carousel');
+            const cards = document.querySelectorAll('.projects-carousel .card');
+            cards.forEach(card => {
+                const flip = card.querySelector('.flip-container');
+                const gh = card.querySelector('.gh');
+                if (!flip) return;
+                card.addEventListener('click', (e) => {
+                    if (gh && (e.target === gh || gh.contains(e.target))) return; // ignore GH icon clicks
+                    // ignore front CTA clicks so it opens link without flipping
+                    const frontCTA = e.target.closest('.front-cta');
+                    if (frontCTA) return;
+
+                    // Close any other flipped cards
+                    document.querySelectorAll('.projects-carousel .flip-container.flip')
+                      .forEach(fc => { if (fc !== flip) fc.classList.remove('flip'); });
+
+                    // Toggle current
+                    flip.classList.toggle('flip');
+
+                    // Pause/resume the rotating deck for readability
+                    if (deck) {
+                        if (flip.classList.contains('flip')) deck.classList.add('paused');
+                        else deck.classList.remove('paused');
+                    }
+                });
+            });
+        })();
+
+        // Auto-fit the Projects 3D ring across devices
+        (function(){
+            function fitProjectsRing(){
+                const ring = document.querySelector('.projects-carousel .carousel');
+                const wrapper = document.querySelector('.projects-carousel');
+                if (!ring || !wrapper) return;
+
+                const vw = window.innerWidth;
+                const vh = window.innerHeight; // reliable px height
+                const shorter = Math.min(vw, vh);
+
+                // Compute scale relative to ring's base 820 size
+                let scale = (shorter / 820) * 0.95;
+                // Clamp for safety across tiny/large phones
+                scale = Math.max(0.38, Math.min(0.92, scale));
+                ring.style.setProperty('--ring-scale', scale.toFixed(3));
+
+                // Tune tilt: gentler on phones, steeper on desktops
+                const isPhone = vw <= 768;
+                const aspect = vh / Math.max(1, vw);
+                let tilt = isPhone ? (aspect < 1.5 ? 52 : 55) : 70;
+                ring.style.setProperty('--ring-tilt', tilt + 'deg');
+
+                // Ensure mobile wrapper uses actual viewport pixel height
+                if (isPhone) {
+                    wrapper.style.height = vh + 'px';
+                } else {
+                    wrapper.style.height = '';
+                }
+            }
+
+            // Run on load, resize, and after a short delay to account for browser UI changes
+            window.addEventListener('DOMContentLoaded', fitProjectsRing);
+            window.addEventListener('load', fitProjectsRing);
+            window.addEventListener('resize', fitProjectsRing);
+            window.addEventListener('orientationchange', () => setTimeout(fitProjectsRing, 250));
+            // Initial quick call
+            fitProjectsRing();
+            // Re-run after 600ms to catch mobile address bar collapse
+            setTimeout(fitProjectsRing, 600);
+        })();
+
+        // Header scroll effect
+        const header = document.getElementById('header');
+        let lastScrollY = window.scrollY;
+
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 100) {
+                if (lastScrollY < window.scrollY) {
+                    header.classList.add('-translate-y-full');
+                } else {
+                    header.classList.remove('-translate-y-full');
+                }
+                header.classList.add('shadow-lg', 'bg-white/70', 'backdrop-blur-md', 'border-b', 'border-gray-200/70');
+            } else {
+                header.classList.remove('shadow-lg', 'bg-white/70', 'backdrop-blur-md', 'border-b', 'border-gray-200/70', '-translate-y-full');
+            }
+            lastScrollY = window.scrollY;
+        });
+
+        // Removed scroll-reveal animations so section text appears immediately without motion
+
+        // Active nav link on scroll
+        const sections = document.querySelectorAll('section[id]');
+        const navLinks = document.querySelectorAll('.nav-link');
+
+        function activateNavLink() {
+            let index = sections.length;
+
+            while (--index && window.scrollY + 50 < sections[index].offsetTop) {}
+
+            navLinks.forEach((link) => link.classList.remove('active'));
+            if(navLinks[index]) {
+                navLinks[index].classList.add('active');
+            }
+        }
+
+        activateNavLink();
+        window.addEventListener('scroll', activateNavLink);
+
+        // Show loader for 2 seconds on button-like actions, then navigate/submit
+        (function(){
+            const overlay = document.getElementById('loadingOverlay');
+            if (!overlay) return;
+
+            function showNow() { overlay.classList.remove('hidden'); }
+
+            // Intercept button-like clicks
+            document.addEventListener('click', (e) => {
+                const el = e.target.closest('button, a.fancy-btn, a[role="button"]');
+                if (!el) return;
+
+                // Handle anchors
+                if (el.tagName === 'A') {
+                    const href = el.getAttribute('href') || '';
+                    const tgt = (el.getAttribute('target') || '').toLowerCase();
+                    // Skip in-page, javascript, or empty links
+                    if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+
+                    e.preventDefault();
+                    showNow();
+                    setTimeout(() => {
+                        if (tgt === '_blank') {
+                            window.open(href, '_blank');
+                            // Hide overlay again since we're still on the same page
+                            overlay.classList.add('hidden');
+                        } else {
+                            window.location.href = href;
+                        }
+                    }, 2000);
+                } else {
+                    // For <button>, we let form submit handler manage; if not in a form, no-op
+                    const form = el.closest('form');
+                    if (!form) {
+                        // No form to submit; nothing to navigate to
+                        return;
+                    }
+                    // Let submit handler take over
+                }
+            }, true);
+
+            // Intercept form submissions
+            document.addEventListener('submit', (e) => {
+                const form = e.target;
+                const tgt = (form.getAttribute('target') || '').toLowerCase();
+                // Only same-tab submissions
+                if (tgt && tgt === '_blank') return;
+                e.preventDefault();
+                showNow();
+                setTimeout(() => { form.submit(); }, 2000);
+            }, true);
+        })();
+
+        // 3D Tilt effect (vanilla JS) applied to all boxes
+        (function(){
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+            const maxRotateX = 10; // deg (tilt up/down)
+            const maxRotateY = 15; // deg (tilt left/right)
+
+            // Collect targets: anything explicitly marked tilt-card,
+            // plus generic boxes with bg-secondary and bg-secondary/50 panels used in About
+            const targets = Array.from(document.querySelectorAll('.tilt-card, section .bg-secondary, #about .bg-secondary\\/50'));
+
+            targets.forEach((el) => {
+                // Ensure it has the tilt-card base class for styling
+                el.classList.add('tilt-card');
+
+                function handleMove(clientX, clientY){
+                    const rect = el.getBoundingClientRect();
+                    const cx = rect.left + rect.width / 2;
+                    const cy = rect.top + rect.height / 2;
+                    const x = (clientX - cx) / (rect.width / 2); // -1..1
+                    const y = (clientY - cy) / (rect.height / 2); // -1..1
+                    const rotY = Math.max(-1, Math.min(1, x)) * maxRotateY;
+                    const rotX = -Math.max(-1, Math.min(1, y)) * maxRotateX;
+                    el.style.transform = `rotateY(${rotY}deg) rotateX(${rotX}deg)`;
+                    el.classList.add('is-tilting');
+                    // cursor-follow spotlight position
+                    const px = ((clientX - rect.left) / rect.width) * 100;
+                    const py = ((clientY - rect.top) / rect.height) * 100;
+                    el.style.setProperty('--px', px.toFixed(2) + '%');
+                    el.style.setProperty('--py', py.toFixed(2) + '%');
+                }
+
+                function onMouseMove(e){ handleMove(e.clientX, e.clientY); }
+                function onMouseEnter(e){ el.style.setProperty('--hover', '1'); }
+                function onTouchMove(e){ if (e.touches && e.touches[0]) handleMove(e.touches[0].clientX, e.touches[0].clientY); }
+                function reset(){
+                    el.style.transform = 'rotateY(0deg) rotateX(0deg)';
+                    el.classList.remove('is-tilting');
+                    el.style.setProperty('--hover', '0');
+                }
+
+                el.addEventListener('mousemove', onMouseMove);
+                el.addEventListener('mouseenter', onMouseEnter);
+                el.addEventListener('mouseleave', reset);
+                el.addEventListener('touchmove', onTouchMove, { passive: true });
+                el.addEventListener('touchend', reset);
+            });
+        })();
+
+        // Continuous Typewriter for elements marked with [data-typewriter]
+        (function(){
+            const els = document.querySelectorAll('[data-typewriter]');
+            if (!els.length) return;
+
+            els.forEach(el => {
+                const fullText = (el.textContent || '').trim();
+                const mode = (el.dataset.mode || 'chars').toLowerCase(); // 'chars' | 'words'
+                const speed = parseInt(el.dataset.speed || '20', 10);
+                const delSpeed = parseInt(el.dataset.deleteSpeed || '10', 10);
+                const pause = parseInt(el.dataset.pause || '1200', 10);
+                const loop = (el.dataset.loop || '1') !== '0';
+
+                // WORDS mode
+                if (mode === 'words') {
+                    const tokens = fullText.length ? fullText.split(/\s+/) : [];
+                    let w = 0;
+                    let deleting = false;
+
+                    function tickWords(){
+                        const current = tokens.slice(0, w).join(' ');
+                        el.textContent = current;
+
+                        if (!deleting) {
+                            if (w < tokens.length) {
+                                w++;
+                                setTimeout(tickWords, speed);
+                            } else if (loop) {
+                                setTimeout(() => { deleting = true; tickWords(); }, pause);
+                            }
+                        } else {
+                            if (w > 0) {
+                                w--;
+                                setTimeout(tickWords, delSpeed);
+                            } else {
+                                deleting = false;
+                                setTimeout(tickWords, pause);
+                            }
+                        }
+                    }
+
+                    el.textContent = '';
+                    tickWords();
+                    return;
+                }
+
+                // Default CHARS mode (existing behavior)
+                let i = 0;
+                let deleting = false;
+
+                function tickChars(){
+                    const current = fullText.slice(0, i);
+                    el.textContent = current;
+
+                    if (!deleting) {
+                        if (i < fullText.length) {
+                            i++;
+                            setTimeout(tickChars, speed);
+                        } else if (loop) {
+                            setTimeout(() => { deleting = true; tickChars(); }, pause);
+                        }
+                    } else {
+                        if (i > 0) {
+                            i--;
+                            setTimeout(tickChars, delSpeed);
+                        } else {
+                            deleting = false;
+                            setTimeout(tickChars, pause);
+                        }
+                    }
+                }
+
+                el.textContent = '';
+                tickChars();
+            });
+        })();
+
+    </script>
+</body>
+</html>
